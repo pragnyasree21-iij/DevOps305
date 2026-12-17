@@ -2,55 +2,149 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tic Tac Toe Pro</title>
 
     <!-- Confetti Library -->
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
 
     <link rel="stylesheet" href="style.css">
+    <style>
+        .top-bar {
+            align-items: center;
+        }
+
+        .mode-switch {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mode-switch select {
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .mode-switch button.active {
+            background: #2c3e50;
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        .dark-mode .mode-switch button.active {
+            background: #38bdf8;
+            color: #0f172a;
+        }
+
+        .cell:focus-visible,
+        button:focus-visible,
+        select:focus-visible {
+            outline: 3px solid #2c3e50;
+            outline-offset: 2px;
+        }
+
+        .dark-mode .cell:focus-visible,
+        .dark-mode button:focus-visible,
+        .dark-mode select:focus-visible {
+            outline-color: #38bdf8;
+        }
+
+        .cell.taken,
+        .game-container.board-locked .cell {
+            cursor: default;
+        }
+
+        .cell.taken:hover,
+        .game-container.board-locked .cell:hover {
+            transform: none;
+        }
+
+        .dark-mode .cell {
+            background: #1e293b;
+            color: #f8fafc;
+        }
+
+        .dark-mode .cell.x {
+            color: #ff6b6b;
+        }
+
+        .dark-mode .cell.o {
+            color: #4dabf7;
+        }
+
+        .dark-mode .cell.win {
+            background: #2ecc71;
+            color: #ffffff;
+        }
+
+        .dark-mode .popup-content {
+            background: #1e293b;
+            color: #f8fafc;
+        }
+
+        #status {
+            font-size: 1.15rem;
+            font-weight: bold;
+            min-height: 1.5em;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
 </head>
 <body>
 
     <div class="top-bar">
         <h1>Tic Tac Toe</h1>
-        <button id="modeToggle">🌙 Dark Mode</button>
+        <button id="modeToggle" type="button" aria-pressed="false">🌙 Dark Mode</button>
     </div>
 
-    <div class="score-board">
-        <div>X: <span id="scoreX">0</span></div>
-        <div>O: <span id="scoreO">0</span></div>
+    <div class="score-board" aria-label="Scoreboard">
+        <div><span id="labelX">You (X)</span>: <span id="scoreX">0</span></div>
+        <div><span id="labelO">Computer (O)</span>: <span id="scoreO">0</span></div>
         <div>Draws: <span id="scoreDraw">0</span></div>
     </div>
 
     <div class="mode-switch">
-        <button id="twoPlayerBtn">👥 2 Player</button>
-        <button id="aiBtn">🤖 vs Computer</button>
-        <button id="resetScore">Reset Score</button>
+        <button id="twoPlayerBtn" type="button" aria-pressed="false">👥 2 Player</button>
+        <button id="aiBtn" type="button" class="active" aria-pressed="true">🤖 vs Computer</button>
+        <select id="difficultySelect" aria-label="Computer difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="unbeatable">Unbeatable</option>
+        </select>
+        <button id="resetScore" type="button">Reset Score</button>
     </div>
 
-    <div class="game-container">
-        <div class="cell" data-index="0"></div>
-        <div class="cell" data-index="1"></div>
-        <div class="cell" data-index="2"></div>
-        <div class="cell" data-index="3"></div>
-        <div class="cell" data-index="4"></div>
-        <div class="cell" data-index="5"></div>
-        <div class="cell" data-index="6"></div>
-        <div class="cell" data-index="7"></div>
-        <div class="cell" data-index="8"></div>
+    <div class="game-container" id="gameBoard" role="grid" aria-label="Tic Tac Toe board">
+        <div class="cell" data-index="0" role="button" tabindex="0" aria-label="Row 1, Column 1, empty"></div>
+        <div class="cell" data-index="1" role="button" tabindex="0" aria-label="Row 1, Column 2, empty"></div>
+        <div class="cell" data-index="2" role="button" tabindex="0" aria-label="Row 1, Column 3, empty"></div>
+        <div class="cell" data-index="3" role="button" tabindex="0" aria-label="Row 2, Column 1, empty"></div>
+        <div class="cell" data-index="4" role="button" tabindex="0" aria-label="Row 2, Column 2, empty"></div>
+        <div class="cell" data-index="5" role="button" tabindex="0" aria-label="Row 2, Column 3, empty"></div>
+        <div class="cell" data-index="6" role="button" tabindex="0" aria-label="Row 3, Column 1, empty"></div>
+        <div class="cell" data-index="7" role="button" tabindex="0" aria-label="Row 3, Column 2, empty"></div>
+        <div class="cell" data-index="8" role="button" tabindex="0" aria-label="Row 3, Column 3, empty"></div>
     </div>
 
-    <p id="status">Player X's Turn</p>
-    <button id="restart">Restart Game</button>
+    <p id="status" aria-live="polite">Your Turn (X)</p>
+    <button id="restart" type="button">Restart Game</button>
 
-    <!-- Winner Popup -->
-    <div id="winnerPopup" class="popup">
+    <!-- Winner / Draw Popup -->
+    <div id="winnerPopup" class="popup" role="dialog" aria-modal="true" aria-labelledby="winnerText">
         <div class="popup-content">
             <h2 id="winnerText"></h2>
-            <button onclick="closePopup()">Play Again</button>
+            <button id="playAgainBtn" type="button">Play Again</button>
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script src="script.js" defer></script>
 </body>
 </html>
